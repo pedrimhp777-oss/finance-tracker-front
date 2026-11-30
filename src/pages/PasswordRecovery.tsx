@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api, getApiErrorMessage } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import { Mail, Lock, Wallet, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/password';
 
@@ -126,6 +127,7 @@ export const ResetPassword: React.FC<{
   token: string;
   onDone: () => void;
 }> = ({ token, onDone }) => {
+  const { clearSession } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -155,6 +157,10 @@ export const ResetPassword: React.FC<{
         token,
         new_password: password,
       });
+      // O backend revogou as sessões via token_version; limpar só o cliente
+      // evita a inconsistência de dizer "sessões encerradas" e continuar
+      // autenticado com um token que já não vale.
+      clearSession();
       setDone(true);
     } catch (err) {
       setError(
