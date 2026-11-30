@@ -269,11 +269,13 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* ============================ Sidebar (desktop) ============================ */}
+      {/* ============================ Sidebar ============================ */}
+      {/* No desktop (md+) fica sempre visível; no mobile é drawer que abre
+          pelo botão de menu e fecha ao clicar fora ou em um link. */}
       <aside
-        className={`fixed inset-y-0 left-0 z-20 flex flex-col px-4 py-2 md:px-0 md:w-[252px] bg-slate-950/80 backdrop-blur-md border-r border-slate-800/60 transition-transform duration-300 ${
-          mobileMenuOpen ? '-translate-x-full' : 'translate-x-0'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col w-[252px] bg-slate-950/95 backdrop-blur-md border-r border-slate-800/60 transition-transform duration-300 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        } md:translate-x-0`}
       >
         <div className="flex items-center gap-3 px-4 py-4 mb-8">
           <div
@@ -347,17 +349,17 @@ export const Dashboard: React.FC = () => {
         </div>
       </aside>
 
-      {/* Mobile menu overlay */}
+      {/* Mobile menu overlay (só no mobile; no desktop a sidebar é fixa) */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-10 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
       {/* ============================ Main ============================ */}
-      <main className={`relative z-10 transition-margin duration-300 ${mobileMenuOpen ? 'ml-0' : 'ml-[252px]'}`}>
+      <main className="relative z-10 md:ml-[252px]">
         <div className="px-4 pt-6 pb-8 md:px-8 max-w-[1800px] mx-auto">
 
           {/* ============================ Topbar ============================ */}
@@ -403,7 +405,7 @@ export const Dashboard: React.FC = () => {
           </header>
 
           {/* ============================ Stats ============================ */}
-          <section aria-label="Resumo financeiro" className="grid grid-cols-1 gap-5 mb-8">
+          <section aria-label="Resumo financeiro" className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
             <article
               className="relative overflow-hidden p-5 rounded-[18px] border border-slate-800/60 bg-gradient-to-br from-slate-900/90 to-slate-950/80 shadow-xl"
             >
@@ -718,7 +720,7 @@ export const Dashboard: React.FC = () => {
                   });
                   form.reset();
                 }}
-                className="grid grid-cols-2 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
               >
                 <div className="lg:col-span-2">
                   <label htmlFor="description" className="block mb-[7px] text-[11px] font-bold text-slate-300">Descrição</label>
