@@ -12,7 +12,7 @@ const PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 350;
 
 /** Fuso do usuário, usado em todas as consultas com filtro de período. */
-export const userTimezone =
+const getUserTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 export interface CategoryTotal {
@@ -27,7 +27,7 @@ function filterParams(filters: TransactionFilters) {
     day: filters.day || undefined,
     category: filters.category || undefined,
     search: filters.search || undefined,
-    timezone_name: userTimezone,
+    timezone_name: getUserTimezone(),
   };
 }
 
@@ -53,6 +53,12 @@ export function useTransactions(filters: TransactionFilters) {
   const [hasMore, setHasMore] = useState(false);
   /** Anos com transações (histórico completo, não só a página atual). */
   const [years, setYears] = useState<number[]>([]);
+  /**
+   * Falha persistente da última busca por filtros. Fica na tela até uma nova
+   * tentativa, porque um toast some e o usuário continuaria vendo dados que não
+   * correspondem aos filtros selecionados.
+   */
+  const [error, setError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -72,13 +78,15 @@ export function useTransactions(filters: TransactionFilters) {
       if (mode === 'append') setLoadingMore(true);
       else if (hasLoadedRef.current) setRefreshing(true);
       else setLoading(true);
+      setError(null);
 
       try {
         const params = {
           ...filterParams(currentFilters),
           skip,
           limit: PAGE_SIZE,
-        };        const [listRes, summaryRes, categoriesRes, yearsRes] = await Promise.all([
+        };
+        const [listRes, summaryRes, categoriesRes, yearsRes] = await Promise.all([
           api.get<Transaction[]>('/transactions/', {
             params,
             signal: controller.signal,
@@ -94,7 +102,7 @@ export function useTransactions(filters: TransactionFilters) {
           // Anos só mudam quando a lista é substituída; paginar não os altera.
           mode === 'replace'
             ? api.get<number[]>('/transactions/years', {
-                params: { timezone_name: userTimezone },
+                params: { timezone_name: getUserTimezone() },
                 signal: controller.signal,
               })
             : Promise.resolve({ data: null }),
@@ -123,7 +131,21 @@ export function useTransactions(filters: TransactionFilters) {
         hasLoadedRef.current = true;
       } catch (err) {
         if (!controller.signal.aborted) {
-          toast.error(getApiErrorMessage(err, 'Erro ao carregar os dados financeiros.'));
+          const message = getApiErrorMessage(
+            err,
+            'Erro ao carregar os dados financeiros.',
+          );
+          // Em uma busca por filtros, os dados já exibidos eram de outra
+          // consulta: mantê-los na tela faria o saldo "não fechar" com os
+          // filtros novos. Limpamos e deixamos o erro persistente.
+          if (mode === 'replace') {
+            setTransactions([]);
+            setSummary({ total_income: 0, total_expense: 0, balance: 0 });
+            setExpensesByCategory([]);
+            setHasMore(false);
+            setError(message);
+          }
+          toast.error(message);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -182,7 +204,9 @@ export function useTransactions(filters: TransactionFilters) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    window.URL.revokeObjectURL(url);
+    // Revogar no mesmo tick pode cancelar o download em alguns navegadores,
+    // porque a navegação para o blob ainda não terminou de ser agendada.
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     toast.success('Relatório Excel baixado!');
   }, [filters]);
 
@@ -195,6 +219,7 @@ export function useTransactions(filters: TransactionFilters) {
     loadingMore,
     hasMore,
     years,
+    error,
     loadMore,
     createTransaction,
     updateTransaction,
