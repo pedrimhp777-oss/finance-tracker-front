@@ -101,6 +101,7 @@ export const Dashboard: React.FC = () => {
   const {
     transactions,
     summary,
+    expensesByCategory,
     loadingMore,
     hasMore,
     years,
@@ -563,53 +564,59 @@ export const Dashboard: React.FC = () => {
                 </button>
               </div>
               <div className="flex items-center justify-center gap-6 min-h-[183px]">
-                <div
-                  className="relative w-[166px] h-[166px] rounded-full"
-                  style={{
-                    background: `conic-gradient(
-                      ${categoryColor('Alimentação')} 0deg 137.5deg,
-                      ${categoryColor('Educação')} 137.5deg 236.9deg,
-                      ${categoryColor('Moradia')} 236.9deg 316.4deg,
-                      ${categoryColor('Transporte')} 316.4deg 360deg
-                    )`,
-                    filter: 'drop-shadow(0 9px 18px rgba(0,0,0,0.2))',
-                  }}
-                >
-                  <div
-                    className="absolute inset-[21px] rounded-full border border-white/2 bg-slate-900"
-                  />
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center">
-                    <strong className="text-sm font-bold">{formatCurrency(
-                      summary.total_expense,
-                    )}</strong>
-                    <span className="mt-[4px] text-[11px] text-slate-400">Total</span>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-3 w-[150px]">
-                  {[
-                    { cat: 'Alimentação', pct: '38,2%' },
-                    { cat: 'Educação', pct: '27,6%' },
-                    { cat: 'Moradia', pct: '22,1%' },
-                    { cat: 'Transporte', pct: '12,1%' },
-                  ].map((item) => {
-                    const tag = categoryTag(item.cat);
-                    return (
+                {(() => {
+                  const cats = expensesByCategory.length > 0
+                    ? expensesByCategory
+                    : [];
+                  const total = cats.reduce((s, c) => s + c.total, 0) || 1;
+                  let acc = 0;
+                  const segments = cats.map((c) => {
+                    const start = acc;
+                    acc += (c.total / total) * 360;
+                    return { cat: c.category, start, end: acc, color: categoryColor(c.category) };
+                  });
+                  const gradient = segments.length > 0
+                    ? segments.map((s) => `${s.color} ${s.start}deg ${s.end}deg`).join(', ')
+                    : 'rgba(148,170,202,0.1) 0deg 360deg';
+                  return (
+                    <>
                       <div
-                        key={item.cat}
-                        className="flex items-center justify-between gap-3 text-[12px]"
+                        className="relative w-[166px] h-[166px] rounded-full"
+                        style={{
+                          background: `conic-gradient(${gradient})`,
+                          filter: 'drop-shadow(0 9px 18px rgba(0,0,0,0.2))',
+                        }}
                       >
-                        <span className="flex items-center gap-2 text-slate-300">
-                          <span
-                            className="w-2 h-2 rounded-[3px]"
-                            style={{ backgroundColor: tag.bg === CATEGORY_TAG.Outros.bg ? item.pct === '38,2%' ? THEME.green : tag.bg : tag.bg }}
-                          />
-                          {item.cat}
-                        </span>
-                        <b className="text-white">{item.pct}</b>
+                        <div className="absolute inset-[21px] rounded-full border border-white/2 bg-slate-900" />
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center">
+                          <strong className="text-sm font-bold">{formatCurrency(summary.total_expense)}</strong>
+                          <span className="mt-[4px] text-[11px] text-slate-400">Total</span>
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="flex flex-col gap-3 w-[150px]">
+                        {segments.length === 0 ? (
+                          <span className="text-[11px] text-slate-400">Sem despesas.</span>
+                        ) : (
+                          segments.map((s) => {
+                            const pct = ((s.end - s.start) / 360) * 100;
+                            return (
+                              <div
+                                key={s.cat}
+                                className="flex items-center justify-between gap-3 text-[12px]"
+                              >
+                                <span className="flex items-center gap-2 text-slate-300">
+                                  <span className="w-2 h-2 rounded-[3px]" style={{ backgroundColor: s.color }} />
+                                  {s.cat}
+                                </span>
+                                <b className="text-white">{pct.toFixed(1).replace('.', ',')}%</b>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </article>
 
