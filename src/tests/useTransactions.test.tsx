@@ -12,7 +12,7 @@ vi.mock('../services/api', () => ({
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
-import { api, getApiErrorMessage as _unused } from '../services/api';
+import { api } from '../services/api';
 import { useTransactions } from '../hooks/useTransactions';
 
 const mockedGet = vi.mocked(api.get);
