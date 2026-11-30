@@ -7,8 +7,15 @@ vi.mock('../services/api', () => ({
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
+const auth = vi.hoisted(() => ({
+  login: vi.fn(),
+  clearSession: vi.fn(),
+  authenticated: false,
+  loading: false,
+}));
+
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ login: vi.fn(), authenticated: false, loading: false }),
+  useAuth: () => auth,
 }));
 
 import { api } from '../services/api';
@@ -20,6 +27,7 @@ const mockedPost = vi.mocked(api.post);
 describe('Recuperação de senha', () => {
   beforeEach(() => {
     mockedPost.mockReset();
+    auth.clearSession.mockReset();
   });
 
   // ---------------------------------------------------------------- forgot
@@ -133,6 +141,23 @@ describe('Recuperação de senha', () => {
 
     const concluido = await screen.findByTestId('reset-done');
     expect(concluido).toHaveTextContent(/sessões abertas foram encerradas/i);
+    // A UI não pode continuar autenticada com um token que o backend revogou.
+    expect(auth.clearSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('limpa a sessão local ao concluir a redefinição', async () => {
+    mockedPost.mockResolvedValueOnce({ status: 204 });
+    const user = userEvent.setup();
+    render(<ResetPassword token="token-do-email" onDone={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/^nova senha$/i), 'senha-nova-123');
+    await user.type(screen.getByLabelText(/confirme/i), 'senha-nova-123');
+    await user.click(screen.getByRole('button', { name: /salvar nova senha/i }));
+
+    await screen.findByTestId('reset-done');
+    expect(auth.clearSession).toHaveBeenCalled();
+    // Sem chamada de logout: o backend já revogou via token_version.
+    expect(api.post).toHaveBeenCalledTimes(1);
   });
 
   it('chama onDone ao concluir (para limpar o token da URL)', async () => {

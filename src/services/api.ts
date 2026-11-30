@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { AUTH_TOKEN_STORAGE_KEY } from '../constants/storage';
 
 const API_URL = import.meta.env.VITE_API_URL || (
   import.meta.env.DEV
@@ -32,7 +33,7 @@ export function isSessionExpiry(error: unknown): boolean {
 }
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('@FinanceTracker:token');
+  const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -43,7 +44,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (isSessionExpiry(error)) {
-      localStorage.removeItem('@FinanceTracker:token');
+      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
       window.dispatchEvent(new Event('finance-tracker:unauthorized'));
     }
     return Promise.reject(error);

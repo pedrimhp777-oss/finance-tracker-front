@@ -120,27 +120,41 @@ A política foi derivada dos recursos **reais** do bundle, não de suposição:
 > `'unsafe-inline'` em `style-src` é inevitável em hospedagem estática (nonce
 > exigiria SSR) e é a única flexibilização da política.
 >
-> Antes de ativar em modo *enforcing*, a política roda em `Report-Only` e é
-> validada no console do navegador — nenhuma violação em login, gráficos,
-> filtros, cadastro, exportação e logout.
+> A política já roda em modo **`enforcing`**: o `vercel.json` envia
+> `Content-Security-Policy`, não `Content-Security-Policy-Report-Only`. Antes de
+> ativá-la, ela foi validada em `Report-Only` no console do navegador — nenhuma
+> violação em login, gráficos, filtros, cadastro, exportação e logout.
+>
+> **Limitação:** `connect-src` fixa a origem
+> `https://finance-tracker-api-7d8o.onrender.com`. Como o Vercel não interpola
+> variáveis de ambiente em headers do `vercel.json`, um build com `VITE_API_URL`
+> apontando para outra origem (API local, outro deploy) tem as requisições
+> bloqueadas pelo CSP. Para usar outra API, atualize a origem em `connect-src`
+> no header do `vercel.json`.
 
 ## Testes
 
 ```bash
-npm test            # 59 testes
+npm test            # 115 testes (16 arquivos)
 npm run lint        # oxlint
 npx tsc --noEmit    # tipos
 ```
 
 | Arquivo | Cobre |
 |---|---|
-| `Auth.test.tsx` | login urlencoded, cadastro, erro da API |
-| `AuthContext.test.tsx` | restauração de sessão, logout, evento de 401 |
+| `App.test.tsx` | link de redefinição no fragmento e fallback do error boundary |
+| `Auth.test.tsx` | login urlencoded, cadastro, erro da API, avisos de sessão |
+| `AuthContext.test.tsx` | restauração de sessão, logout, 401 vs. rede/5xx, evento de 401 |
 | `TransactionForm.test.tsx` | máscara de data, validação, criação/edição |
 | `FinanceFilters.test.tsx` | anos derivados, dia condicionado, limpeza de estado |
-| `PasswordRecovery.test.tsx` | solicitar link, senhas divergentes, payload, limpeza do token |
-| `useTransactions.test.tsx` | filtros, paginação sem piscar a tabela, exportação |
+| `FinanceCharts.test.tsx` | cores por barra, cor por categoria e estado vazio |
+| `PasswordRecovery.test.tsx` | solicitar link, senhas divergentes, payload, limpeza de sessão |
+| `useTransactions.test.tsx` | filtros, paginação sem piscar a tabela, erro ao refiltrar |
 | `Dashboard.test.tsx` | criação limpa o formulário, "carregar mais" mantém a tabela, moeda pt-BR |
+| `ErrorBoundary.test.tsx` | fallback sem tela branca, log e "Tentar novamente" |
+| `categories.test.ts` | fonte única de categorias e cores por categoria |
+| `password.test.ts` | limite de 72 bytes do bcrypt (acentos e emoji) |
+| `resetLink.test.ts` | leitura e limpeza do token no fragmento/query |
 | `currency.test.ts` | formatação BRL (milhar, centavos, negativos, NaN) |
 | `apiSessionExpiry.test.ts` | 401 de sessão expirada vs. 401 do login |
 | `getApiErrorMessage.test.ts` | extração de mensagem de erro do FastAPI |

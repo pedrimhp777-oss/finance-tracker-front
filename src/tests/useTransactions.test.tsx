@@ -12,7 +12,7 @@ vi.mock('../services/api', () => ({
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
-import { api, getApiErrorMessage as _unused } from '../services/api';
+import { api } from '../services/api';
 import { useTransactions } from '../hooks/useTransactions';
 
 const mockedGet = vi.mocked(api.get);
@@ -225,6 +225,49 @@ describe('useTransactions', () => {
     await act(async () => {
       await Promise.resolve();
     });
+    expect(result.current.refreshing).toBe(false);
+  });
+
+  it('falha ao refiltrar limpa os dados antigos e expõe erro persistente', async () => {
+    let falhar = false;
+
+    mockedGet.mockImplementation(((url: string) => {
+      if (falhar) return Promise.reject(new Error('rede indisponível'));
+      if (url === '/transactions/categories')
+        return Promise.resolve({ data: [{ category: 'Outros', total: '10.00' }] });
+      if (url === '/transactions/summary')
+        return Promise.resolve({ data: { total_income: 100, total_expense: 10, balance: 90 } });
+      if (url === '/transactions/years') return Promise.resolve({ data: [2026] });
+      return Promise.resolve(mockListResponse([1]));
+    }) as typeof api.get);
+
+    const { result, rerender } = renderHook(({ f }) => useTransactions(f), {
+      initialProps: { f: EMPTY_FILTERS },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.transactions.map((t) => t.id)).toEqual([1]);
+    expect(result.current.summary.balance).toBe(90);
+    expect(result.current.expensesByCategory).toHaveLength(1);
+
+    falhar = true;
+    rerender({ f: { ...EMPTY_FILTERS, search: 'mercado' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    // Nada do filtro anterior pode continuar visível como se fosse do novo.
+    expect(result.current.transactions).toEqual([]);
+    expect(result.current.summary).toEqual({
+      total_income: 0,
+      total_expense: 0,
+      balance: 0,
+    });
+    expect(result.current.expensesByCategory).toEqual([]);
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.error).toBe('Erro ao carregar os dados financeiros.');
+    expect(result.current.loading).toBe(false);
     expect(result.current.refreshing).toBe(false);
   });
 

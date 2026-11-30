@@ -3,7 +3,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { api, getApiErrorMessage } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { ForgotPasswordForm } from './PasswordRecovery';
-import { Wallet, Lock, Mail, User as UserIcon, Clock } from 'lucide-react';
+import { Wallet, Lock, Mail, User as UserIcon, Clock, WifiOff } from 'lucide-react';
 import { PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/password';
 
 export const Auth: React.FC = () => {
@@ -13,7 +13,7 @@ export const Auth: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { login, sessionExpired } = useAuth();
+  const { login, sessionExpired, sessionUnavailable } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +78,18 @@ export const Auth: React.FC = () => {
           >
             <Clock className="w-4 h-4 shrink-0 mt-0.5" />
             <span>Sua sessão expirou. Entre novamente para continuar.</span>
+          </div>
+        )}
+        {sessionUnavailable && !showForgot && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+          >
+            <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Não foi possível verificar sua sessão: o serviço está indisponível.
+              Tente novamente em instantes.
+            </span>
           </div>
         )}
         {showForgot ? (

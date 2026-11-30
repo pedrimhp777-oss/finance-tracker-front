@@ -43,6 +43,7 @@ export const Dashboard: React.FC = () => {
     loadingMore,
     hasMore,
     years,
+    error: dataError,
     loadMore,
     createTransaction,
     updateTransaction,
@@ -122,7 +123,9 @@ export const Dashboard: React.FC = () => {
         }}
       />
 
-      <div className="max-w-6xl mx-auto space-y-6">
+      {/* Enquanto o diálogo está aberto, o fundo fica inerte (sem foco,
+          clique ou anúncio). O modal está fora deste contêiner. */}
+      <div className="max-w-6xl mx-auto space-y-6" inert={deletingId !== null}>
         {/* Topbar */}
         <div className="flex justify-between items-center bg-slate-800 p-6 rounded-2xl border border-slate-700">
           <div>
@@ -136,6 +139,17 @@ export const Dashboard: React.FC = () => {
             <LogOut className="w-4 h-4" /> Sair
           </button>
         </div>
+
+        {/* Falha persistente da busca: o toast some, este aviso não. */}
+        {dataError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{dataError}</span>
+          </div>
+        )}
 
         {/* Resumo (autoritativo, calculado no servidor com os mesmos filtros) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
