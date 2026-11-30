@@ -8,9 +8,14 @@ vi.mock('../services/api', () => ({
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
-const loginMock = vi.fn().mockResolvedValue(undefined);
+const auth = vi.hoisted(() => ({
+  login: vi.fn(),
+  sessionExpired: false,
+  sessionUnavailable: false,
+}));
+
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ login: loginMock }),
+  useAuth: () => auth,
 }));
 
 import { api } from '../services/api';
@@ -21,7 +26,9 @@ const mockedApi = vi.mocked(api.post);
 describe('Auth', () => {
   beforeEach(() => {
     mockedApi.mockReset();
-    loginMock.mockReset().mockResolvedValue(undefined);
+    auth.login.mockReset().mockResolvedValue(undefined);
+    auth.sessionExpired = false;
+    auth.sessionUnavailable = false;
   });
 
   it('envia login como formulário urlencoded e chama login(token)', async () => {
@@ -38,7 +45,7 @@ describe('Auth', () => {
       expect(url).toBe('/auth/login');
       expect(config?.headers).toEqual({ 'Content-Type': 'application/x-www-form-urlencoded' });
       expect(String(body)).toContain('user%40email.com');
-      expect(loginMock).toHaveBeenCalledWith('token-123');
+      expect(auth.login).toHaveBeenCalledWith('token-123');
     });
   });
 
@@ -51,11 +58,26 @@ describe('Auth', () => {
     await user.type(screen.getByLabelText(/senha/i), 'errada');
     await user.click(screen.getByRole('button', { name: /^entrar$/i }));
 
-    await waitFor(() => {
-      // Após a falha, o usuário permanece na tela de login e não logou.
-      expect(screen.getByRole('button', { name: /^entrar$/i })).toBeInTheDocument();
-      expect(loginMock).not.toHaveBeenCalled();
-    });
+    // A mensagem precisa aparecer: "continuar na tela de login" sozinho não
+    // prova que o usuário foi informado da falha.
+    expect(
+      await screen.findByText('Erro na autenticação. Verifique seus dados.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^entrar$/i })).toBeInTheDocument();
+    expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it('distingue sessão expirada de serviço indisponível', () => {
+    auth.sessionExpired = true;
+    const { unmount } = render(<Auth />);
+    expect(screen.getByText(/sua sessão expirou/i)).toBeInTheDocument();
+    unmount();
+
+    auth.sessionExpired = false;
+    auth.sessionUnavailable = true;
+    render(<Auth />);
+    expect(screen.getByText(/serviço está indisponível/i)).toBeInTheDocument();
+    expect(screen.queryByText(/sua sessão expirou/i)).not.toBeInTheDocument();
   });
 
   it('cadastro bem-sucedido volta para o login', async () => {

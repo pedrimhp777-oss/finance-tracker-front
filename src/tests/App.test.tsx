@@ -16,6 +16,8 @@ vi.mock('../contexts/AuthContext', () => ({
     loading: false,
     logout: vi.fn(),
     sessionExpired: false,
+    sessionUnavailable: false,
+    clearSession: vi.fn(),
   }),
 }));
 

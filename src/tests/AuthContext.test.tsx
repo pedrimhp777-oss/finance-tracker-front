@@ -15,12 +15,14 @@ const TOKEN_KEY = '@FinanceTracker:token';
 
 /** Captura o contexto dentro do provider para as asserções. */
 function Probe() {
-  const { user, authenticated, loading, logout } = useAuth();
+  const { user, authenticated, loading, logout, sessionExpired, sessionUnavailable } = useAuth();
   return (
     <div>
       <span data-testid="loading">{String(loading)}</span>
       <span data-testid="authenticated">{String(authenticated)}</span>
       <span data-testid="user">{user ? user.email : 'none'}</span>
+      <span data-testid="sessionExpired">{String(sessionExpired)}</span>
+      <span data-testid="sessionUnavailable">{String(sessionUnavailable)}</span>
       <button onClick={logout}>sair</button>
     </div>
   );
@@ -56,6 +58,77 @@ describe('AuthContext', () => {
       '/auth/me',
       expect.objectContaining({ headers: { Authorization: 'Bearer token-valido' } }),
     );
+  });
+
+  it('falha de rede ao restaurar mantém o token e sinaliza serviço indisponível', async () => {
+    localStorage.setItem(TOKEN_KEY, 'token-valido');
+    // Sem `response`: erro de rede (DNS, timeout, offline).
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error('offline'), { isAxiosError: true }),
+    );
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading').textContent).toBe('false');
+    });
+    expect(screen.getByTestId('authenticated').textContent).toBe('false');
+    expect(screen.getByTestId('sessionUnavailable').textContent).toBe('true');
+    expect(screen.getByTestId('sessionExpired').textContent).toBe('false');
+    // A sessão não foi encerrada: o token continua disponível para a próxima
+    // tentativa, quando a API voltar.
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('token-valido');
+  });
+
+  it('5xx ao restaurar também não encerra a sessão', async () => {
+    localStorage.setItem(TOKEN_KEY, 'token-valido');
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error('indisponível'), {
+        isAxiosError: true,
+        response: { status: 503 },
+      }),
+    );
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading').textContent).toBe('false');
+    });
+    expect(screen.getByTestId('sessionUnavailable').textContent).toBe('true');
+    expect(screen.getByTestId('sessionExpired').textContent).toBe('false');
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('token-valido');
+  });
+
+  it('401 ao restaurar encerra a sessão e sinaliza expiração', async () => {
+    localStorage.setItem(TOKEN_KEY, 'token-valido');
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error('não autorizado'), {
+        isAxiosError: true,
+        response: { status: 401 },
+      }),
+    );
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading').textContent).toBe('false');
+    });
+    expect(screen.getByTestId('authenticated').textContent).toBe('false');
+    expect(screen.getByTestId('sessionExpired').textContent).toBe('true');
+    expect(screen.getByTestId('sessionUnavailable').textContent).toBe('false');
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 
   it('sem token, inicia desautenticado sem chamar a API', async () => {
