@@ -4,14 +4,26 @@ import { useAuth } from '../contexts/AuthContext';
 import { Mail, Lock, Wallet, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/password';
 
+const THEME = {
+  bg: '#080f1d',
+  panel: '#111e32',
+  border: 'rgba(148,170,202,0.13)',
+  green: '#08d49a',
+  text: '#f3f7ff',
+  muted: '#91a2bd',
+  muted2: '#6f829f',
+};
+
+const inputStyle: React.CSSProperties = {
+  backgroundColor: 'rgba(7,16,31,0.58)',
+  border: `1px solid ${THEME.border}`,
+};
+
 const inputClass =
-  'w-full bg-slate-900 border border-slate-700 rounded-lg py-2 pl-9 pr-3 text-white text-sm focus:outline-none focus:border-emerald-500';
+  'w-full rounded-lg py-2 pl-9 pr-3 text-sm text-white outline-none transition focus:ring-1';
 
 /**
  * Formulário de solicitação de link (exibido dentro do card de login).
- *
- * A API responde 202 com a mesma mensagem exista ou não a conta — a tela
- * repete essa neutralidade: nunca confirmamos se o e-mail está cadastrado.
  */
 export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [email, setEmail] = useState('');
@@ -40,9 +52,12 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
   if (sent) {
     return (
       <div className="space-y-4" data-testid="forgot-sent">
-        <div className="flex items-start gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-          <p className="text-sm text-slate-200">
+        <div
+          className="flex items-start gap-3 rounded-lg p-4 border"
+          style={{ backgroundColor: 'rgba(8,212,154,0.1)', borderColor: 'rgba(8,212,154,0.3)' }}
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" style={{ color: THEME.green }} />
+          <p className="text-sm" style={{ color: THEME.text }}>
             Se existir uma conta com este e-mail, enviamos um link para redefinir
             a senha. O link expira em 30 minutos e só pode ser usado uma vez.
           </p>
@@ -50,7 +65,8 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
         <button
           type="button"
           onClick={onBack}
-          className="w-full text-xs text-slate-400 hover:text-white transition cursor-pointer"
+          className="w-full text-xs transition cursor-pointer"
+          style={{ color: THEME.muted }}
         >
           Voltar ao login
         </button>
@@ -60,19 +76,20 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <p className="text-sm text-slate-400">
+      <p className="text-sm" style={{ color: THEME.muted }}>
         Informe o e-mail da sua conta. Enviaremos um link para você criar uma
         nova senha.
       </p>
       <div>
         <label
           htmlFor="forgot-email"
-          className="block text-xs font-medium text-slate-400 mb-1"
+          className="block text-xs font-medium mb-1"
+          style={{ color: THEME.muted }}
         >
           E-mail
         </label>
         <div className="relative">
-          <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+          <Mail className="w-4 h-4 absolute left-3 top-3" style={{ color: THEME.muted2 }} />
           <input
             id="forgot-email"
             name="email"
@@ -85,13 +102,14 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
               if (error) setError('');
             }}
             className={inputClass}
+            style={inputStyle}
             placeholder="seu@email.com"
           />
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-rose-400">
+        <p role="alert" className="text-xs" style={{ color: '#ff8a94' }}>
           {error}
         </p>
       )}
@@ -99,7 +117,8 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
       <button
         type="submit"
         disabled={submitting}
-        className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-semibold py-2.5 rounded-lg transition cursor-pointer"
+        className="w-full font-bold py-2.5 rounded-lg transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        style={{ backgroundColor: THEME.green, color: '#04251b' }}
       >
         {submitting ? 'Enviando...' : 'Enviar link de redefinição'}
       </button>
@@ -107,7 +126,8 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
       <button
         type="button"
         onClick={onBack}
-        className="w-full text-xs text-slate-400 hover:text-white transition cursor-pointer"
+        className="w-full text-xs transition cursor-pointer"
+        style={{ color: THEME.muted }}
       >
         Voltar ao login
       </button>
@@ -117,11 +137,6 @@ export const ForgotPasswordForm: React.FC<{ onBack: () => void }> = ({ onBack })
 
 /**
  * Tela de criação de nova senha, aberta pelo link do e-mail
- * (`/#reset_token=...`).
- *
- * O token é enviado no corpo do POST e nunca fica em estado global. Ao
- * concluir, o parâmetro é removido da URL para não sobrar credencial no
- * histórico do navegador.
  */
 export const ResetPassword: React.FC<{
   token: string;
@@ -157,9 +172,6 @@ export const ResetPassword: React.FC<{
         token,
         new_password: password,
       });
-      // O backend revogou as sessões via token_version; limpar só o cliente
-      // evita a inconsistência de dizer "sessões encerradas" e continuar
-      // autenticado com um token que já não vale.
       clearSession();
       setDone(true);
     } catch (err) {
@@ -175,22 +187,38 @@ export const ResetPassword: React.FC<{
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-slate-800 p-8 rounded-2xl border border-slate-700 w-full max-w-md">
+    <div
+      className="min-h-screen flex items-center justify-center p-4"
+      style={{
+        backgroundColor: THEME.bg,
+        backgroundImage:
+          'radial-gradient(ellipse at 83% -12%, rgba(0,190,137,0.12), transparent 34%), radial-gradient(ellipse at 0% 100%, rgba(45,101,198,0.09), transparent 28%)',
+      }}
+    >
+      <div
+        className="w-full max-w-md rounded-[18px] border p-8 shadow-xl"
+        style={{ backgroundColor: THEME.panel, borderColor: THEME.border }}
+      >
         <div className="flex justify-center mb-6">
-          <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
+          <div
+            className="p-3 rounded-xl"
+            style={{ backgroundColor: 'rgba(8,212,154,0.09)', color: THEME.green }}
+          >
             <Wallet className="w-8 h-8" />
           </div>
         </div>
-        <h2 className="text-2xl font-bold text-center text-white mb-6">
+        <h2 className="text-2xl font-bold text-center mb-6" style={{ color: THEME.text }}>
           {done ? 'Senha alterada' : 'Criar nova senha'}
         </h2>
 
         {done ? (
           <div className="space-y-4" data-testid="reset-done">
-            <div className="flex items-start gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <p className="text-sm text-slate-200">
+            <div
+              className="flex items-start gap-3 rounded-lg p-4 border"
+              style={{ backgroundColor: 'rgba(8,212,154,0.1)', borderColor: 'rgba(8,212,154,0.3)' }}
+            >
+              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" style={{ color: THEME.green }} />
+              <p className="text-sm" style={{ color: THEME.text }}>
                 Sua senha foi alterada. Por segurança, todas as sessões abertas
                 foram encerradas.
               </p>
@@ -198,7 +226,8 @@ export const ResetPassword: React.FC<{
             <button
               type="button"
               onClick={onDone}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold py-2.5 rounded-lg transition cursor-pointer"
+              className="w-full font-bold py-2.5 rounded-lg transition cursor-pointer"
+              style={{ backgroundColor: THEME.green, color: '#04251b' }}
             >
               Ir para o login
             </button>
@@ -208,12 +237,13 @@ export const ResetPassword: React.FC<{
             <div>
               <label
                 htmlFor="reset-password"
-                className="block text-xs font-medium text-slate-400 mb-1"
+                className="block text-xs font-medium mb-1"
+                style={{ color: THEME.muted }}
               >
                 Nova senha
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                <Lock className="w-4 h-4 absolute left-3 top-3" style={{ color: THEME.muted2 }} />
                 <input
                   id="reset-password"
                   name="new-password"
@@ -227,6 +257,7 @@ export const ResetPassword: React.FC<{
                     if (error) setError('');
                   }}
                   className={inputClass}
+                  style={inputStyle}
                   placeholder="••••••••"
                 />
               </div>
@@ -235,12 +266,13 @@ export const ResetPassword: React.FC<{
             <div>
               <label
                 htmlFor="reset-confirm"
-                className="block text-xs font-medium text-slate-400 mb-1"
+                className="block text-xs font-medium mb-1"
+                style={{ color: THEME.muted }}
               >
                 Confirme a nova senha
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                <Lock className="w-4 h-4 absolute left-3 top-3" style={{ color: THEME.muted2 }} />
                 <input
                   id="reset-confirm"
                   name="confirm-password"
@@ -254,13 +286,14 @@ export const ResetPassword: React.FC<{
                     if (error) setError('');
                   }}
                   className={inputClass}
+                  style={inputStyle}
                   placeholder="••••••••"
                 />
               </div>
             </div>
 
             {error && (
-              <p role="alert" className="text-xs text-rose-400">
+              <p role="alert" className="text-xs" style={{ color: '#ff8a94' }}>
                 {error}
               </p>
             )}
@@ -268,7 +301,8 @@ export const ResetPassword: React.FC<{
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-semibold py-2.5 rounded-lg transition cursor-pointer"
+              className="w-full font-bold py-2.5 rounded-lg transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{ backgroundColor: THEME.green, color: '#04251b' }}
             >
               {submitting ? 'Salvando...' : 'Salvar nova senha'}
             </button>
@@ -276,7 +310,8 @@ export const ResetPassword: React.FC<{
             <button
               type="button"
               onClick={onDone}
-              className="w-full flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-white transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-1 text-xs transition cursor-pointer"
+              style={{ color: THEME.muted }}
             >
               <ArrowLeft className="w-3 h-3" /> Voltar ao login
             </button>
