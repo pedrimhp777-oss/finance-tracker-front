@@ -213,6 +213,21 @@ export const Dashboard: React.FC = () => {
       return map[char] ?? char;
     });
 
+  const donutSegments = useMemo(() => {
+    const cats = expensesByCategory.length > 0 ? expensesByCategory : [];
+    const total = cats.reduce((s, c) => s + c.total, 0) || 1;
+    const cumulative: number[] = [0];
+    cats.forEach((c) => {
+      cumulative.push(cumulative[cumulative.length - 1] + (c.total / total) * 360);
+    });
+    return cats.map((c, i) => ({
+      cat: c.category,
+      start: cumulative[i],
+      end: cumulative[i + 1],
+      color: categoryColor(c.category),
+    }));
+  }, [expensesByCategory]);
+
   const filteredTransactions = useMemo(() => {
     const query = (filters.search ?? '').trim().toLocaleLowerCase('pt-BR');
     const category = filters.category;
@@ -565,19 +580,10 @@ export const Dashboard: React.FC = () => {
               </div>
               <div className="flex items-center justify-center gap-6 min-h-[183px]">
                 {(() => {
-                  const cats = expensesByCategory.length > 0
-                    ? expensesByCategory
-                    : [];
-                  const total = cats.reduce((s, c) => s + c.total, 0) || 1;
-                  let acc = 0;
-                  const segments = cats.map((c) => {
-                    const start = acc;
-                    acc += (c.total / total) * 360;
-                    return { cat: c.category, start, end: acc, color: categoryColor(c.category) };
-                  });
-                  const gradient = segments.length > 0
-                    ? segments.map((s) => `${s.color} ${s.start}deg ${s.end}deg`).join(', ')
-                    : 'rgba(148,170,202,0.1) 0deg 360deg';
+                  const gradient =
+                    donutSegments.length > 0
+                      ? donutSegments.map((s) => `${s.color} ${s.start}deg ${s.end}deg`).join(', ')
+                      : 'rgba(148,170,202,0.1) 0deg 360deg';
                   return (
                     <>
                       <div
@@ -594,10 +600,10 @@ export const Dashboard: React.FC = () => {
                         </div>
                       </div>
                       <div className="flex flex-col gap-3 w-[150px]">
-                        {segments.length === 0 ? (
+                        {donutSegments.length === 0 ? (
                           <span className="text-[11px] text-slate-400">Sem despesas.</span>
                         ) : (
-                          segments.map((s) => {
+                          donutSegments.map((s) => {
                             const pct = ((s.end - s.start) / 360) * 100;
                             return (
                               <div
