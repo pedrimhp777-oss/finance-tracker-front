@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../services/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
+  API_URL: 'http://localhost:8000',
 }));
 
 vi.mock('../contexts/AuthContext', () => ({

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { AUTH_TOKEN_STORAGE_KEY } from '../constants/storage';
 
-const API_URL = import.meta.env.VITE_API_URL || (
+export const API_URL = import.meta.env.VITE_API_URL || (
   import.meta.env.DEV
     ? 'http://localhost:8000'
     : 'https://finance-tracker-api-7d8o.onrender.com'

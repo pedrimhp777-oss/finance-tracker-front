@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../services/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
+  API_URL: 'http://localhost:8000',
 }));
 
 /** Sessão controlável: os testes dizem se o usuário está autenticado. */
