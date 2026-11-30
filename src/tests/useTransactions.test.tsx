@@ -10,6 +10,7 @@ vi.mock('../services/api', () => ({
     delete: vi.fn(),
   },
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
+  API_URL: 'http://localhost:8000',
 }));
 
 import { api } from '../services/api';
