@@ -87,7 +87,11 @@ export function FinanceCharts({ expensesByCategory, summary }: FinanceChartsProp
               contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', color: '#f8fafc' }}
               itemStyle={{ color: '#f8fafc' }}
             />
-            <Bar dataKey="valor" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="valor" radius={[6, 6, 0, 0]}>
+              {barData.map((item) => (
+                <Cell key={item.name} fill={item.fill} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
